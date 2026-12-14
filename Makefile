@@ -3,7 +3,11 @@
 PY := $(CURDIR)/.venv/bin/python
 B := cd bench &&
 
-.PHONY: setup data citations graph retrieval breakdown eval eval-dev app web
+
+.PHONY: hydradb setup data citations graph retrieval breakdown eval eval-dev app web
+
+hydradb:          ## local HydraDB in Docker; put its URI and auth token in .env as HYDRADB_URI, HYDRADB_AUTH
+	docker run -d --name hydradb -p 127.0.0.1:7687:7687 ghcr.io/hydra-db/hydradb:latest
 
 setup:            ## Python and web dependencies
 	uv venv && uv pip install --python .venv/bin/python -r requirements.txt
@@ -25,7 +29,7 @@ retrieval:        ## Both@5/10/20, plain vs Rule Trace (free)
 breakdown:        ## where the retrieval gain comes from (free)
 	$(B) $(PY) retrieval.py --split test --breakdown
 
-eval:             ## the official numbers: accuracy, cost, latency per question, paired significance (paid)
+eval: retrieval breakdown  ## every number on test: retrieval (free), then answers, cost, latency, significance (paid, ~$8)
 	$(B) $(PY) eval.py --split test
 
 eval-dev:         ## same, on the development split (paid)

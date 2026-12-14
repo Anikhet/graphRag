@@ -39,6 +39,7 @@ Paired significance, same 502 questions: Rule Trace is right on 71 questions tha
 ## Rerun every number
 
 ```
+make hydradb      # local HydraDB in Docker
 make setup        # Python and web dependencies
 make data         # dataset at pinned Hugging Face / GitHub revisions, search index (about 40 min on CPU)
 make citations    # SelfGraph + Haiku citation extraction (cached in data/llm_citations.json)
@@ -65,4 +66,4 @@ It needs a HydraDB instance (`HYDRADB_URI`, `HYDRADB_AUTH`) and `ANTHROPIC_API_K
 - `bench/` — data, citation resolver, search, graph, evaluation
 - `app/server.py` — API
 - `web/` — the product
-- `results/` — evaluation outputs
+- `results/` — summary tables, and `results/per-question/` with every answer, its grade, cost and latency
