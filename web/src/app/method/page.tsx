@@ -3,11 +3,16 @@ import RecallChart from "@/components/RecallChart";
 
 export const metadata: Metadata = { title: "How we measured · Rule Trace" };
 
-// Development-set numbers (497 practice questions). The official 502-question test split
-// is run once, after every setting is frozen; its numbers replace these when they exist.
+// Official test split (502 questions), run once after every setting was frozen on dev.
+// Produced by `make retrieval` and `make eval`; results/test-claude-sonnet-5-5.json holds the raw output.
 const RETRIEVAL = [
-  { system: "Plain search (bge-base + BM25, fused)", both10: 77.9, both5: 60.4, both20: 86.7 },
-  { system: "Rule Trace (same search + citation graph in HydraDB)", both10: 86.7, both5: 78.9, both20: 92.0 },
+  { system: "Plain search (bge-base + BM25, fused)", both10: 78.5, both5: 63.5, both20: 88.6 },
+  { system: "Rule Trace (same search + citation graph in HydraDB)", both10: 88.6, both5: 82.1, both20: 93.0 },
+];
+
+const ANSWERS = [
+  { system: "Plain search", accuracy: "72.5%", cost: "$0.0084", p50: "3.23 s", p90: "3.95 s" },
+  { system: "Rule Trace", accuracy: "80.7%", cost: "$0.0081", p50: "3.28 s", p90: "4.01 s" },
 ];
 
 const STEPS = [
@@ -39,7 +44,7 @@ export default function Method() {
       </p>
 
       <h2 className="mb-1 text-xl font-semibold">Did search find both rules?</h2>
-      <p className="mb-4 text-sm text-muted">Development set, 497 questions. Higher is better.</p>
+      <p className="mb-4 text-sm text-muted">Official test split, 502 questions, run once. Higher is better.</p>
       <RecallChart rows={[5, 10, 20].map((k) => ({
         k,
         plain: RETRIEVAL[0][`both${k}` as "both5"],
@@ -60,9 +65,9 @@ export default function Method() {
             {RETRIEVAL.map((r, i) => (
               <tr key={r.system} className={i ? "font-semibold" : ""}>
                 <td className="px-5 py-3">{r.system}</td>
-                <td className="px-5 py-3">{r.both5}%</td>
-                <td className="px-5 py-3">{r.both10}%</td>
-                <td className="px-5 py-3">{r.both20}%</td>
+                <td className="px-5 py-3">{r.both5.toFixed(1)}%</td>
+                <td className="px-5 py-3">{r.both10.toFixed(1)}%</td>
+                <td className="px-5 py-3">{r.both20.toFixed(1)}%</td>
               </tr>
             ))}
           </tbody>
@@ -70,8 +75,46 @@ export default function Method() {
       </div>
       <p className="mt-3 max-w-[70ch] text-sm text-muted">
         For reference, the benchmark authors report 78.0% for a similar fused search and 87.9% when they expand results with their own
-        resolved cross-references. Official test-split numbers, answer accuracy, cost and latency are added after the single test run.
+        resolved cross-references.
       </p>
+
+      <h2 className="mb-1 mt-14 text-xl font-semibold">Where the gain comes from</h2>
+      <p className="mb-4 max-w-[66ch] text-muted">
+        On 105 test questions, plain search found only one of the two rules. Rule Trace found both on 63% of them. On the 394 where
+        plain search already found both, Rule Trace kept both 96% of the time. Following links can push a weaker match out of the top
+        ten, and we count that loss.
+      </p>
+
+      <h2 className="mb-1 mt-14 text-xl font-semibold">Were the answers right?</h2>
+      <p className="mb-4 max-w-[66ch] text-sm text-muted">
+        Claude Sonnet 5.5 writes each answer from the rules each system found. A separate Claude Sonnet 5.5 grader marks it correct
+        only if it covers both rules the reference answer combines and contradicts neither.
+      </p>
+      <div className="overflow-x-auto rounded-xl border border-line bg-sheet">
+        <table className="w-full text-left tabular-nums">
+          <thead className="border-b border-line text-sm text-muted">
+            <tr>
+              <th scope="col" className="px-5 py-3 font-medium">System</th>
+              <th scope="col" className="px-5 py-3 font-medium">Answers correct</th>
+              <th scope="col" className="px-5 py-3 font-medium">Cost per question</th>
+              <th scope="col" className="px-5 py-3 font-medium">Time, median</th>
+              <th scope="col" className="px-5 py-3 font-medium">Time, 90th percentile</th>
+            </tr>
+          </thead>
+          <tbody>
+            {ANSWERS.map((r, i) => (
+              <tr key={r.system} className={i ? "font-semibold" : ""}>
+                <td className="px-5 py-3">{r.system}</td>
+                <td className="px-5 py-3">{r.accuracy}</td>
+                <td className="px-5 py-3">{r.cost}</td>
+                <td className="px-5 py-3">{r.p50}</td>
+                <td className="px-5 py-3">{r.p90}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-3 max-w-[70ch] text-sm text-muted">Rule Trace answered 71 questions correctly that plain search got wrong, and lost 30 that plain search got right. The gain is 8.2 points (95% paired bootstrap interval 4.4 to 12.0; exact McNemar test p = 0.00006). Cost is the answer model only; time includes search.</p>
 
       <h2 className="mb-5 mt-14 text-xl font-semibold">What makes the comparison fair</h2>
       <ol className="grid gap-6">

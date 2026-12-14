@@ -1,42 +1,42 @@
 [
  {
   "system": "vector",
-  "n": 50,
-  "accuracy": 0.74,
-  "both_at_10": 0.74,
-  "cost_per_q_usd": 0.00849,
-  "p50_s": 3.79,
-  "p90_s": 4.58
+  "n": 497,
+  "accuracy": 0.7404,
+  "both_at_10": 0.7787,
+  "cost_per_q_usd": 0.00837,
+  "p50_s": 3.31,
+  "p90_s": 4.09
  },
  {
   "system": "graph",
-  "n": 50,
-  "accuracy": 0.78,
-  "both_at_10": 0.84,
-  "cost_per_q_usd": 0.0081,
-  "p50_s": 4.01,
-  "p90_s": 5.0
+  "n": 497,
+  "accuracy": 0.8189,
+  "both_at_10": 0.8672,
+  "cost_per_q_usd": 0.00809,
+  "p50_s": 3.38,
+  "p90_s": 4.11
  },
  {
   "metric": "correct",
-  "gap": 0.04,
+  "gap": 0.0785,
   "ci95": [
-   -0.08,
-   0.16
+   0.0402,
+   0.1167
   ],
-  "graph_only": 6,
-  "vector_only": 4,
-  "mcnemar_p": 0.75391
+  "graph_only": 68,
+  "vector_only": 29,
+  "mcnemar_p": 9e-05
  },
  {
   "metric": "both_at_10",
-  "gap": 0.1,
+  "gap": 0.0885,
   "ci95": [
-   0.0,
-   0.2
+   0.0523,
+   0.1247
   ],
-  "graph_only": 6,
-  "vector_only": 1,
-  "mcnemar_p": 0.125
+  "graph_only": 63,
+  "vector_only": 19,
+  "mcnemar_p": 0.0
  }
 ]
