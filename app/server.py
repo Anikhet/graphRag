@@ -5,6 +5,7 @@ Retrieval is the benchmarked graph system (bench/graph.py), so the demo is the t
 """
 import re
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -73,6 +74,7 @@ def link(a: str, b: str) -> str:
 PER_MINUTE = 10  # per visitor
 ALL_PER_MINUTE = 60  # across everyone, a ceiling on spend however addresses are faked
 recent: dict[str, deque] = defaultdict(deque)
+recent_lock = threading.Lock()  # requests run on a thread pool; check and record must be one step
 
 
 def visitor(request: Request) -> str:
@@ -85,7 +87,11 @@ def visitor(request: Request) -> str:
 
 def throttle(ip: str) -> None:
     """Each question costs money: cap each visitor and everyone together."""
-    now = time.monotonic()
+    with recent_lock:
+        _throttle(ip, time.monotonic())
+
+
+def _throttle(ip: str, now: float) -> None:
     for key in list(recent):
         while recent[key] and now - recent[key][0] > 60:
             recent[key].popleft()
