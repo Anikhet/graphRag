@@ -1,0 +1,5 @@
+.venv/
+.hydradb/
+data/
+__pycache__/
+.env
