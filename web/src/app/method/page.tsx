@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import RecallChart from "@/components/RecallChart";
 
 export const metadata: Metadata = { title: "How we measured · Rule Trace" };
 
@@ -6,7 +7,7 @@ export const metadata: Metadata = { title: "How we measured · Rule Trace" };
 // is run once, after every setting is frozen; its numbers replace these when they exist.
 const RETRIEVAL = [
   { system: "Plain search (bge-base + BM25, fused)", both10: 77.9, both5: 60.4, both20: 86.7 },
-  { system: "Rule Trace (same search + citation graph in HydraDB)", both10: 86.9, both5: 78.9, both20: 92.2 },
+  { system: "Rule Trace (same search + citation graph in HydraDB)", both10: 86.7, both5: 78.9, both20: 92.0 },
 ];
 
 const STEPS = [
@@ -39,6 +40,12 @@ export default function Method() {
 
       <h2 className="mb-1 text-xl font-semibold">Did search find both rules?</h2>
       <p className="mb-4 text-sm text-muted">Development set, 497 questions. Higher is better.</p>
+      <RecallChart rows={[5, 10, 20].map((k) => ({
+        k,
+        plain: RETRIEVAL[0][`both${k}` as "both5"],
+        trace: RETRIEVAL[1][`both${k}` as "both5"],
+      }))} />
+      <h3 className="mb-2 mt-6 text-sm font-semibold text-muted">The same numbers as a table</h3>
       <div className="overflow-x-auto rounded-xl border border-line bg-sheet">
         <table className="w-full text-left tabular-nums">
           <thead className="border-b border-line text-sm text-muted">

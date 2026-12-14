@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 
 from fastapi import FastAPI
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "bench"))
 import cites  # noqa: E402
@@ -47,7 +47,7 @@ app = FastAPI(title="Rule Trace")
 
 
 class Ask(BaseModel):
-    question: str
+    question: str = Field(min_length=3, max_length=1000)  # every question spends money; cap its size
 
 
 def within_budget(pids: list[str]) -> list[str]:
@@ -71,7 +71,9 @@ def ask(body: Ask) -> dict:
     start = time.perf_counter()
     found = graph.trace(body.question)
     chosen = within_budget(list(found))
-    plain = set(within_budget(vector.ranked(body.question)))
+    ranked = vector.ranked(body.question)
+    plain_rank = {pid: i for i, pid in enumerate(ranked, 1)}
+    plain = set(within_budget(ranked))
     search_s = time.perf_counter() - start
 
     context = "\n\n".join(f"[{i}] {vector.render(pid)}" for i, pid in enumerate(chosen, 1))
@@ -94,9 +96,11 @@ def ask(body: Ask) -> dict:
             "text": p["text"],
             "via": number.get(via) if via else None,
             "relation": link(via, pid) if via else None,
+            "found_by": (graph.found_by(via, pid) if link(via, pid) == "cites" else graph.found_by(pid, via)) if via else None,
             "missed_by_plain_rag": pid not in plain,
+            "plain_rank": plain_rank.get(pid),
         })
-    return {"answer": answer, "sources": sources, "seconds": round(time.perf_counter() - start, 2),
+    return {"answer": answer, "sources": sources, "plain_reads": len(plain), "seconds": round(time.perf_counter() - start, 2),
             "search_seconds": round(search_s, 2), "cost_usd": round(cost, 4)}
 
 

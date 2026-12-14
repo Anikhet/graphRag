@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import PathMap from "./PathMap";
+import RankStrip from "./RankStrip";
 import type { Result, Source } from "./types";
 
 const PLACEHOLDER = "If an unauthorised payment is reported late, must the provider still refund it?";
@@ -114,7 +116,7 @@ export default function RuleTrace() {
 
       <section aria-label="The path">
         {loading && <PathSkeleton />}
-        {!loading && result && <Path result={result} flash={flash} />}
+        {!loading && result && <Path result={result} flash={flash} onPick={show} />}
         {!loading && !result && <EmptyPath />}
       </section>
     </main>
@@ -139,29 +141,46 @@ function Answer({ result, onCite }: { result: Result; onCite: (n: number) => voi
           const s = m ? byN[Number(m[1])] : undefined;
           if (!s) return <span key={i}>{part}</span>;
           return (
-            <button
-              key={i}
-              type="button"
-              onClick={() => onCite(s.n)}
-              aria-label={`Show source ${s.n}, ${s.rulebook} ${s.rule}`}
-              className={`rounded px-0.5 font-semibold ${s.missed_by_plain_rag ? "text-missed" : "text-link"} focus-visible:outline-2 focus-visible:outline-link`}
-            >
-              [{s.n}]
-            </button>
+            <span key={i} className="group relative inline-block">
+              <button
+                type="button"
+                onClick={() => onCite(s.n)}
+                aria-label={`Show source ${s.n}, ${s.rulebook} ${s.rule}`}
+                className={`rounded px-0.5 font-semibold ${s.missed_by_plain_rag ? "text-missed" : "text-link"} focus-visible:outline-2 focus-visible:outline-link`}
+              >
+                [{s.n}]
+              </button>
+              <span
+                role="tooltip"
+                className="pointer-events-none invisible absolute bottom-full left-1/2 z-10 mb-2 w-72 -translate-x-1/2 rounded-lg border border-line bg-sheet p-3 text-left text-sm opacity-0 shadow-[0_8px_24px_rgba(22,35,58,0.12)] transition-opacity duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100"
+              >
+                <span className="block font-bold">{s.rulebook} {s.rule}</span>
+                <span className="line-clamp-4 block font-serif text-muted">{s.text}</span>
+              </span>
+            </span>
           );
         })}
       </div>
-      <p className="mt-4 text-sm tabular-nums text-muted">
-        {result.seconds}s, ${result.cost_usd.toFixed(4)}
-        {reached > 0 && (
-          <span className="text-missed"> · {reached} cited {reached === 1 ? "rule was" : "rules were"} found only by following cross-references</span>
-        )}
-      </p>
+      <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-line pt-4 text-sm sm:grid-cols-4">
+        <Stat label="Rules read" value={result.sources.length} />
+        <Stat label="Rules cited" value={onPath.length} />
+        <Stat label="Found only via cross-reference" value={reached} accent={reached > 0} />
+        <Stat label="Time and cost" value={`${result.seconds}s · $${result.cost_usd.toFixed(3)}`} />
+      </dl>
     </div>
   );
 }
 
-function Path({ result, flash }: { result: Result; flash: number | null }) {
+function Stat({ label, value, accent }: { label: string; value: string | number; accent?: boolean }) {
+  return (
+    <div>
+      <dt className="text-xs text-muted">{label}</dt>
+      <dd className={`mt-0.5 text-lg font-semibold tabular-nums ${accent ? "text-missed" : ""}`}>{value}</dd>
+    </div>
+  );
+}
+
+function Path({ result, flash, onPick }: { result: Result; flash: number | null; onPick: (n: number) => void }) {
   const cited = citedNumbers(result.answer);
   const byN = Object.fromEntries(result.sources.map((s) => [s.n, s]));
   const keep = new Set(cited);
@@ -171,9 +190,10 @@ function Path({ result, flash }: { result: Result; flash: number | null }) {
   return (
     <div className="rise">
       <h2 className="mb-2.5 font-semibold">The path</h2>
+      <PathMap sources={shown} onPick={onPick} />
       <ol className="relative">
         {shown.map((s, i) => (
-          <Step key={s.n} source={s} linked={!!s.via && keep.has(s.via)} last={i === shown.length - 1} flash={flash === s.n} />
+          <Step key={s.n} source={s} reads={result.plain_reads} linked={!!s.via && keep.has(s.via)} last={i === shown.length - 1} flash={flash === s.n} />
         ))}
       </ol>
       {rest > 0 && <p className="mt-4 text-sm text-muted">{rest} more rules were read but not cited.</p>}
@@ -181,7 +201,7 @@ function Path({ result, flash }: { result: Result; flash: number | null }) {
   );
 }
 
-function Step({ source: s, linked, last, flash }: { source: Source; linked: boolean; last: boolean; flash: boolean }) {
+function Step({ source: s, reads, linked, last, flash }: { source: Source; reads: number; linked: boolean; last: boolean; flash: boolean }) {
   const [open, setOpen] = useState(false);
   const long = s.text.length > 420;
   return (
@@ -194,6 +214,7 @@ function Step({ source: s, linked, last, flash }: { source: Source; linked: bool
       {linked && (
         <p className="mb-1 text-xs font-semibold text-link">
           [{s.via}] {s.relation} [{s.n}]
+          {s.found_by === "AI reading" && <span className="font-normal text-muted"> (link read by AI, check it)</span>}
         </p>
       )}
       <div
@@ -215,6 +236,7 @@ function Step({ source: s, linked, last, flash }: { source: Source; linked: bool
             {open ? "Show less" : "Show full rule"}
           </button>
         )}
+        <RankStrip rank={s.plain_rank} reads={reads} />
       </div>
     </li>
   );

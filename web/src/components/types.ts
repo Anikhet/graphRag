@@ -6,12 +6,15 @@ export type Source = {
   text: string;
   via: number | null;
   relation: string | null;
+  found_by: string | null;
   missed_by_plain_rag: boolean;
+  plain_rank: number | null;
 };
 
 export type Result = {
   answer: string;
   sources: Source[];
+  plain_reads: number;
   seconds: number;
   search_seconds: number;
   cost_usd: number;

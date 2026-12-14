@@ -25,7 +25,7 @@ load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
 URI = os.environ.get("HYDRADB_URI", "bolt://127.0.0.1:7687")
 AUTH = os.environ.get("HYDRADB_AUTH", "local-development-token-32-bytes")
-NAMESPACE = "obliqa-adgm-v2"
+NAMESPACE = "obliqa-adgm-v3"
 FOLLOW_PER_HIT = 2  # linked rules placed after each hit, best match to the question first
 HITS_TO_EXPAND = 15  # only the top hits are expanded; deeper ones rarely reach the reading budget
 BATCH = 500
@@ -47,6 +47,11 @@ def node(pid: str) -> str:
     return f"provision:{pid}"
 
 
+def found_by(src: str, dst: str) -> str:
+    """'rule text' when the citation pattern resolved it, 'AI reading' when only SelfGraph's LLM extraction did."""
+    return "rule text" if dst in cites.graph(include_llm=False).get(src, []) else "AI reading"
+
+
 async def build() -> None:
     g = graph()
     books = [{"id": f"rulebook:{d}", "type": "Rulebook", "name": name} for d, name in rulebooks().items()]
@@ -58,7 +63,8 @@ async def build() -> None:
                      "properties": {"number": p["passage_id"], "rulebook": p["document_id"]}} for p in part]
         relations = [{"from_entity": node(p["pid"]), "type": "PART_OF", "to_entity": f"rulebook:{p['document_id']}"}
                      for p in part]
-        relations += [{"from_entity": node(p["pid"]), "type": "CITES", "to_entity": node(t)}
+        relations += [{"from_entity": node(p["pid"]), "type": "CITES", "to_entity": node(t),
+                       "properties": {"found_by": found_by(p["pid"], t)}}
                       for p in part for t in cites.graph().get(p["pid"], [])]
         await g.insert.facts({"entities": entities, "relations": relations},
                              source_id=f"passages:{i}", placeholders=True)
