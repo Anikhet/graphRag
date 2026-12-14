@@ -1,68 +1,74 @@
-"""Download the TempoMed questions and the full text of every guideline they cite.
+"""Download ObliQA-XRef (ADGM): official train/dev/test questions and the full rulebook.
 
-Idempotent: files already on disk are skipped, so a rerun only fetches what is missing.
+Questions come from Hugging Face (RegNLP/ObliQA-XRef). The passage corpus and the
+40 source rulebooks come from the authors' GitHub repo (Apache-2.0). Idempotent.
 """
-import json, time, urllib.request
+import json
+import urllib.parse
+import urllib.request
+from functools import cache
 from pathlib import Path
 
 DATA = Path(__file__).resolve().parent.parent / "data"
-MCQ_URL = "https://huggingface.co/datasets/anonymous7496/TempoMed-Bench-MCQ/resolve/main/TempoMed-Bench-MCQ-HF.jsonl"
-IDCONV = "https://pmc.ncbi.nlm.nih.gov/tools/idconv/api/v1/articles/?format=json&tool=tempomed-bench&ids="
-BIOC = "https://www.ncbi.nlm.nih.gov/research/bionlp/RESTful/pmcoa.cgi/BioC_json/{}/unicode"
+HF_REVISION = "3a7637da6cd4f18f20060180755d6520ba267ae8"  # pinned so the questions can never change under us
+GH_REVISION = "b470e47182d66bc5625199b32d3c60ea5297abfb"
+HF = f"https://huggingface.co/datasets/RegNLP/ObliQA-XRef/resolve/{HF_REVISION}/data/adgm/{{}}.jsonl"
+GH = f"https://raw.githubusercontent.com/RegNLP/ObliQA-XRef/{GH_REVISION}/"
+TREE = f"https://api.github.com/repos/RegNLP/ObliQA-XRef/git/trees/{GH_REVISION}?recursive=1"
+SPLITS = ("train", "dev", "test")
 
 
 def get(url: str) -> bytes:
-    for attempt in range(4):
-        try:
-            return urllib.request.urlopen(url, timeout=60).read()
-        except Exception:
-            if attempt == 3:
-                raise
-            time.sleep(2 ** attempt)
+    return urllib.request.urlopen(url, timeout=120).read()
 
 
-def questions() -> list[dict]:
-    path = DATA / "mcq.jsonl"
-    if not path.exists():
-        path.write_bytes(get(MCQ_URL))
-    return [json.loads(line) for line in path.open()]
-
-
-def bioc_to_text(raw: bytes) -> str:
-    doc = json.loads(raw)
-    doc = doc[0] if isinstance(doc, list) else doc
-    passages = [p for d in doc["documents"] for p in d["passages"]]
-    keep = [p["text"] for p in passages if p.get("infons", {}).get("section_type") not in ("REF", "COMP_INT", "AUTH_CONT", "ACK_FUND")]
-    return "\n\n".join(t for t in keep if t.strip())
-
-
-def main() -> None:
+def download() -> None:
     DATA.mkdir(exist_ok=True)
-    docs = DATA / "docs"
-    docs.mkdir(exist_ok=True)
-    qs = questions()
-    pmids = sorted({q[k] for q in qs for k in ("PMID_current", "PMID_prior") if q[k]})
-    pmc = {}
-    for i in range(0, len(pmids), 200):
-        recs = json.loads(get(IDCONV + ",".join(pmids[i:i + 200])))["records"]
-        pmc.update({str(r["pmid"]): r["pmcid"] for r in recs if r.get("pmcid")})
-    missing = []
-    for pmid in pmids:
-        out = docs / f"{pmid}.txt"
-        if out.exists():
-            continue
-        try:
-            text = bioc_to_text(get(BIOC.format(pmc[pmid])))
-            out.write_text(text)
-        except Exception as e:
-            missing.append(pmid)
-            print(f"skip {pmid}: {type(e).__name__} {e}"[:160])
-        time.sleep(0.35)
-    have = {p.stem for p in docs.glob("*.txt")}
-    usable = [q for q in qs if q["PMID_current"] in have and q["PMID_prior"] in have]
-    print(f"questions {len(qs)}  guidelines {len(pmids)}  downloaded {len(have)}  missing {len(missing)}")
-    print(f"questions with both guidelines available: {len(usable)}")
+    for split in SPLITS:
+        path = DATA / f"{split}.jsonl"
+        if not path.exists():
+            path.write_bytes(get(HF.format(split)))
+    corpus = DATA / "passages.jsonl"
+    if not corpus.exists():
+        corpus.write_bytes(get(GH + "data/adgm/processed/passage_corpus.jsonl"))
+    names = DATA / "rulebooks.json"
+    if not names.exists():
+        names.write_text(json.dumps(rulebook_names(), indent=1))
+
+
+def rulebook_names() -> dict[int, str]:
+    """Each raw rulebook file lists its passage ids; map the corpus document_id to the file name."""
+    doc_of = {p["pid"]: p["document_id"] for p in passages()}
+    files = [t["path"] for t in json.loads(get(TREE))["tree"]
+             if t["path"].startswith("data/adgm/raw/Documents/") and t["path"].endswith(".json")]
+    out = {}
+    for path in files:
+        rows = json.loads(get(GH + urllib.parse.quote(path)))
+        ids = [doc_of[r["ID"]] for r in rows if r.get("ID") in doc_of]
+        name = Path(path).stem.replace("_obligations_named_entities_defined_terms", "").replace("_modified", "")
+        out[max(set(ids), key=ids.count)] = name
+    return dict(sorted(out.items()))
+
+
+@cache
+def passages() -> list[dict]:
+    return [json.loads(line) for line in (DATA / "passages.jsonl").open()]
+
+
+@cache
+def by_pid() -> dict[str, dict]:
+    return {p["pid"]: p for p in passages()}
+
+
+@cache
+def rulebooks() -> dict[int, str]:
+    return {int(k): v for k, v in json.loads((DATA / "rulebooks.json").read_text()).items()}
+
+
+def questions(split: str) -> list[dict]:
+    return [json.loads(line) for line in (DATA / f"{split}.jsonl").open()]
 
 
 if __name__ == "__main__":
-    main()
+    download()
+    print({s: len(questions(s)) for s in SPLITS}, "passages", len(passages()), "rulebooks", len(rulebooks()))
