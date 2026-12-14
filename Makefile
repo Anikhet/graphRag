@@ -6,8 +6,16 @@ B := cd bench &&
 
 .PHONY: hydradb setup data citations graph retrieval breakdown eval eval-dev app web
 
-hydradb:          ## local HydraDB in Docker; put its URI and auth token in .env as HYDRADB_URI, HYDRADB_AUTH
-	docker run -d --name hydradb -p 127.0.0.1:7687:7687 ghcr.io/hydra-db/hydradb:latest
+hydradb:          ## local HydraDB in Docker, with the dev token bench/graph.py uses by default
+	mkdir -p .hydradb/store
+	test -f .hydradb/auth-token || printf local-development-token-32-bytes > .hydradb/auth-token
+	docker run -d --name hydradb -p 127.0.0.1:7687:7687 \
+	  -e CLOUD_PROVIDER=local -e LOCAL_PATH=/data -e GRAPH_ALLOW_PLAINTEXT=true \
+	  -e GRAPH_AUTH_TOKEN_FILE=/run/secrets/auth-token -e GRAPH_ADVERTISED_BOLT_ADDR=127.0.0.1:7687 \
+	  -e GRAPH_BOLT_NODE_ADDRESSES=node-0=127.0.0.1:7687 -e GRAPH_NODE_ID=node-0 -e GRAPH_ID=default \
+	  -e GRAPH_NAMESPACE=default -e GRAPH_CELL_ID=cell-0 -e GRAPH_CELLS=cell-0 \
+	  -v $(CURDIR)/.hydradb/store:/data -v $(CURDIR)/.hydradb/auth-token:/run/secrets/auth-token:ro \
+	  ghcr.io/hydra-db/hydradb:latest
 
 setup:            ## Python and web dependencies
 	uv venv && uv pip install --python .venv/bin/python -r requirements.txt
