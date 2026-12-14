@@ -93,6 +93,25 @@ def summarize(system: str, rows: list[dict]) -> dict:
     }
 
 
+def paired(a: list[dict], b: list[dict], key: str, rounds: int = 10_000) -> dict:
+    """How sure are we that b beats a? Same questions, so compare them pair by pair.
+
+    Returns the gap, a 95% bootstrap interval for it, and an exact McNemar p-value
+    computed only from the questions where the two systems disagree.
+    """
+    import math
+    import random
+    diff = [int(y[key]) - int(x[key]) for x, y in zip(a, b)]
+    rng = random.Random(0)
+    boots = sorted(sum(rng.choices(diff, k=len(diff))) / len(diff) for _ in range(rounds))
+    wins, losses = diff.count(1), diff.count(-1)
+    n, k = wins + losses, min(wins, losses)
+    p = min(1.0, 2 * sum(math.comb(n, i) for i in range(k + 1)) / 2 ** n) if n else 1.0
+    return {"metric": key, "gap": round(sum(diff) / len(diff), 4),
+            "ci95": [round(boots[int(rounds * 0.025)], 4), round(boots[int(rounds * 0.975)], 4)],
+            "graph_only": wins, "vector_only": losses, "mcnemar_p": round(p, 5)}
+
+
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--split", default="test", choices=["train", "dev", "test"])
@@ -100,7 +119,10 @@ def main() -> None:
     p.add_argument("--limit", type=int)
     p.add_argument("--workers", type=int, default=8)
     args = p.parse_args()
-    table = [summarize(s, run(s, args.split, args.limit, args.workers)) for s in args.systems]
+    rows = {s: run(s, args.split, args.limit, args.workers) for s in args.systems}
+    table: list[dict] = [summarize(s, r) for s, r in rows.items()]
+    if {"vector", "graph"} <= rows.keys():
+        table += [paired(rows["vector"], rows["graph"], k) for k in ("correct", "both_at_10")]
     out = ROOT / "results" / f"{args.split}-{llm.ANSWER_MODEL}.json"
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps(table, indent=1))

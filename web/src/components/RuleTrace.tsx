@@ -31,6 +31,7 @@ export default function RuleTrace() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ question: text }),
       });
+      if (r.status === 429) throw new Error("Too many questions in the last minute. Wait a moment and try again.");
       if (!r.ok) throw new Error(`The search server answered ${r.status}. Check that it and HydraDB are running, then try again.`);
       setResult(await r.json());
     } catch (e) {
@@ -235,6 +236,14 @@ function Step({ source: s, reads, linked, last, flash }: { source: Source; reads
           <button type="button" onClick={() => setOpen(!open)} className="mt-1.5 text-[0.82rem] text-muted underline">
             {open ? "Show less" : "Show full rule"}
           </button>
+        )}
+        {s.cites_unread.length > 0 && (
+          <p className="mt-2 text-[0.82rem] text-muted">
+            Also cites, not read for this answer: {s.cites_unread.join(", ")}
+          </p>
+        )}
+        {s.unlinked_reference && (
+          <p className="mt-2 text-[0.82rem] text-missed">Mentions another rule we could not link. Check it by hand.</p>
         )}
         <RankStrip rank={s.plain_rank} reads={reads} />
       </div>

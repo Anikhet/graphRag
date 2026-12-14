@@ -8,7 +8,9 @@ import sys
 import time
 from pathlib import Path
 
-from fastapi import FastAPI
+from collections import defaultdict, deque
+
+from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "bench"))
@@ -17,11 +19,13 @@ import eval as bench  # noqa: E402
 import graph  # noqa: E402
 import llm  # noqa: E402
 import vector  # noqa: E402
+from extract import CUE  # noqa: E402
 from fetch import by_pid, questions, rulebooks  # noqa: E402
 
 PRODUCT_SYSTEM = llm.ANSWER_SYSTEM + (
     " Each excerpt starts with a number in square brackets. Cite excerpts inline by that number, "
-    "like [2], right after the sentence they support."
+    "like [2], right after the sentence they support. If a rule you rely on cites another rule "
+    "that is not among the excerpts, name that rule and say it was not checked."
 )
 
 # Official titles of the FSRA rulebooks; guidance notes fall back to a cleaned file name.
@@ -66,8 +70,35 @@ def link(a: str, b: str) -> str:
     return "cites" if b in cites.graph().get(a, []) else "is cited by"
 
 
+PER_MINUTE = 10  # per visitor
+ALL_PER_MINUTE = 60  # across everyone, a ceiling on spend however addresses are faked
+recent: dict[str, deque] = defaultdict(deque)
+
+
+def visitor(request: Request) -> str:
+    """The caller's address. The forwarded header is trusted only from our own proxy on this
+    machine, and only its last hop, which that proxy wrote; earlier hops are client-supplied."""
+    direct = request.client.host if request.client else "unknown"
+    hops = [h.strip() for h in request.headers.get("x-forwarded-for", "").split(",") if h.strip()]
+    return hops[-1] if direct in ("127.0.0.1", "::1") and hops else direct
+
+
+def throttle(ip: str) -> None:
+    """Each question costs money: cap each visitor and everyone together."""
+    now = time.monotonic()
+    for key in list(recent):
+        while recent[key] and now - recent[key][0] > 60:
+            recent[key].popleft()
+        if not recent[key]:
+            del recent[key]  # forget idle visitors so the table cannot grow without bound
+    if len(recent[ip]) >= PER_MINUTE or sum(map(len, recent.values())) >= ALL_PER_MINUTE:
+        raise HTTPException(429, "Too many questions. Wait a minute and try again.")
+    recent[ip].append(now)
+
+
 @app.post("/api/ask")
-def ask(body: Ask) -> dict:
+def ask(body: Ask, request: Request) -> dict:
+    throttle(visitor(request))
     start = time.perf_counter()
     found = graph.trace(body.question)
     chosen = within_budget(list(found))
@@ -99,9 +130,16 @@ def ask(body: Ask) -> dict:
             "found_by": (graph.found_by(via, pid) if link(via, pid) == "cites" else graph.found_by(pid, via)) if via else None,
             "missed_by_plain_rag": pid not in plain,
             "plain_rank": plain_rank.get(pid),
+            # what this rule cites that the answer did not read, so a reviewer knows where to look next
+            "cites_unread": [label(c) for c in cites.graph().get(pid, []) if c not in number][:4],
+            "unlinked_reference": not cites.graph().get(pid) and bool(CUE.search(cites.clean(p["text"]))),
         })
     return {"answer": answer, "sources": sources, "plain_reads": len(plain), "seconds": round(time.perf_counter() - start, 2),
             "search_seconds": round(search_s, 2), "cost_usd": round(cost, 4)}
+
+
+def label(pid: str) -> str:
+    return f"{vector.short_names().get(by_pid()[pid]['document_id'], 'Guidance')} {by_pid()[pid]['passage_id']}"
 
 
 @app.get("/api/examples")

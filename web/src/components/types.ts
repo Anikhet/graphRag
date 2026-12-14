@@ -9,6 +9,8 @@ export type Source = {
   found_by: string | null;
   missed_by_plain_rag: boolean;
   plain_rank: number | null;
+  cites_unread: string[];
+  unlinked_reference: boolean;
 };
 
 export type Result = {
