@@ -140,7 +140,14 @@ def ask(body: Ask, request: Request) -> dict:
             "cites_unread": [label(c) for c in cites.graph().get(pid, []) if c not in number][:4],
             "unlinked_reference": not cites.graph().get(pid) and bool(CUE.search(cites.clean(p["text"]))),
         })
-    return {"answer": answer, "sources": sources, "plain_reads": len(plain), "seconds": round(time.perf_counter() - start, 2),
+    plain_list = within_budget(ranked)
+    return {"answer": answer, "sources": sources, "plain_reads": len(plain),
+            # what plain RAG would have handed the model instead, for the side-by-side view
+            "plain_read": [{"label": label(pid), "rank": i, "also_in_trace": pid in number}
+                           for i, pid in enumerate(plain_list, 1)],
+            "corpus_size": len(by_pid()), "hits_expanded": graph.HITS_TO_EXPAND,
+            "links_followed": sum(1 for v in found.values() if v),
+            "context_tokens": sum(len(vector.render(pid)) // 4 for pid in chosen), "seconds": round(time.perf_counter() - start, 2),
             "search_seconds": round(search_s, 2), "cost_usd": round(cost, 4)}
 
 

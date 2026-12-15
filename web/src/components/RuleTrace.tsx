@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Compare from "./Compare";
 import PathMap from "./PathMap";
+import Pipeline from "./Pipeline";
 import RankStrip from "./RankStrip";
 import type { Result, Source } from "./types";
 
@@ -50,77 +52,140 @@ export default function RuleTrace() {
     setTimeout(() => setFlash(null), 1200);
   }
 
+  const cited = result ? citedNumbers(result.answer) : new Set<number>();
   return (
-    <main className="mx-auto grid max-w-[1360px] grid-cols-1 gap-10 px-5 pb-20 pt-6 sm:px-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-14 lg:px-14">
-      <section>
-        <p className="mb-6 max-w-[56ch] text-muted">
-          Regulations lean on other regulations: “subject to Rule 19.17.1”. Plain search finds the rule that sounds like your
-          question and misses the one it depends on. Rule Trace follows every cross-reference and shows you the path.
+    <main className="mx-auto max-w-[1200px] px-5 pb-24 pt-8 sm:px-10">
+      <section className="max-w-[760px]">
+        <h1 className="text-[2.1rem] font-semibold leading-[1.15] tracking-tight sm:text-[2.6rem]">
+          Regulatory answers that follow every cross-reference
+        </h1>
+        <p className="mt-3 max-w-[62ch] text-lg text-muted">
+          Rules say “subject to Rule 19.17.1”. Ordinary AI search (RAG) finds the rule that sounds like your question and never reads the
+          rule it depends on. Rule Trace follows those links through a citation graph and shows you every step.
         </p>
-        <form
-          className="grid gap-2.5"
-          onSubmit={(e) => {
-            e.preventDefault();
-            ask(question);
+      </section>
+
+      {!result && !loading && <HowItWorks />}
+
+      <form
+        className="mt-8 grid gap-3 rounded-2xl border border-line bg-sheet p-4 sm:p-5"
+        onSubmit={(e) => {
+          e.preventDefault();
+          ask(question);
+        }}
+      >
+        <label htmlFor="q" className="font-semibold">Ask about ADGM financial regulation</label>
+        <textarea
+          id="q"
+          value={question}
+          onChange={(e) => setQuestion(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) ask(question);
           }}
-        >
-          <label htmlFor="q" className="font-semibold">Your question</label>
-          <textarea
-            id="q"
-            value={question}
-            onChange={(e) => setQuestion(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) ask(question);
-            }}
-            placeholder={PLACEHOLDER}
-            required
-            className="min-h-28 w-full resize-y rounded-[10px] border border-line bg-sheet px-4 py-3.5 outline-none focus-visible:ring-2 focus-visible:ring-link"
-          />
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="submit"
-              disabled={loading}
-              className="press rounded-lg bg-ink px-[18px] py-2.5 text-[0.95rem] font-semibold text-white disabled:cursor-progress disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link"
-            >
-              {loading ? "Tracing…" : "Trace the rules"}
-            </button>
-            <span className="text-sm text-muted" role="status">
-              {error ? <span className="text-red-700">{error}</span> : "Searches 13,015 rules across 40 ADGM rulebooks."}
-            </span>
-          </div>
-        </form>
-
-        {loading && <AnswerSkeleton />}
-        {!loading && result && <Answer key={result.answer} result={result} onCite={show} />}
-
-        <div className="mt-8">
-          <h2 className="mb-2.5 font-semibold">Try a question</h2>
-          <ul className="grid gap-1.5">
-            {examples.map((q) => (
-              <li key={q}>
-                <button
-                  type="button"
-                  onClick={() => ask(q)}
-                  className="line-clamp-2 text-left text-[0.9rem] leading-snug text-muted hover:text-ink"
-                >
-                  {q}
-                </button>
-              </li>
-            ))}
-          </ul>
+          placeholder={PLACEHOLDER}
+          required
+          className="min-h-24 w-full resize-y rounded-[10px] border border-line bg-paper px-4 py-3 font-serif text-lg outline-none focus-visible:ring-2 focus-visible:ring-trace"
+        />
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="submit"
+            disabled={loading}
+            className="press rounded-lg bg-ink px-5 py-2.5 font-semibold text-white disabled:cursor-progress disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-trace"
+          >
+            {loading ? "Tracing…" : "Trace the rules"}
+          </button>
+          <span className="text-sm text-muted" role="status">
+            {error ? <span className="text-red-700">{error}</span> : "13,015 rules across 40 ADGM rulebooks. Cmd+Enter to ask."}
+          </span>
         </div>
-        <p className="mt-8 max-w-[60ch] text-xs text-muted">
-          Research tool, not legal advice. Rule text comes from the ObliQA-XRef corpus of ADGM rulebooks. Check the official rulebook
-          before relying on it.
-        </p>
-      </section>
+        {examples.length > 0 && (
+          <div className="border-t border-line pt-3">
+            <p className="mb-2 text-sm font-medium text-muted">Or try one</p>
+            <ul className="grid gap-1.5 sm:grid-cols-2">
+              {examples.slice(0, 6).map((q) => (
+                <li key={q}>
+                  <button
+                    type="button"
+                    onClick={() => ask(q)}
+                    className="line-clamp-2 w-full rounded-lg border border-line px-3 py-2 text-left text-[0.88rem] leading-snug text-muted hover:border-ink hover:text-ink"
+                  >
+                    {q}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </form>
 
-      <section aria-label="The path">
-        {loading && <PathSkeleton />}
-        {!loading && result && <Path result={result} flash={flash} onPick={show} />}
-        {!loading && !result && <EmptyPath />}
-      </section>
+      {loading && (
+        <div className="mt-10 grid gap-8 lg:grid-cols-2">
+          <AnswerSkeleton />
+          <PathSkeleton />
+        </div>
+      )}
+
+      {!loading && result && (
+        <div className="mt-12 grid gap-12">
+          <Pipeline result={result} cited={cited.size} />
+          <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+            <div className="lg:sticky lg:top-6">
+              <Answer key={result.answer} result={result} onCite={show} />
+            </div>
+            <section aria-label="The path">
+              <Path result={result} flash={flash} onPick={show} />
+            </section>
+          </div>
+          <Compare result={result} cited={cited} onPick={show} />
+          <Scope result={result} />
+        </div>
+      )}
+
+      <p className="mt-16 max-w-[70ch] text-xs text-muted">
+        Research tool, not legal advice. Rule text comes from the ObliQA-XRef corpus of ADGM rulebooks. Check the official rulebook before
+        relying on it.
+      </p>
     </main>
+  );
+}
+
+function HowItWorks() {
+  const steps = [
+    { title: "Search", body: "Find the rules that sound most like your question, the way any RAG system does.", tone: "bg-plain" },
+    { title: "Follow the links", body: "For each top rule, read the rules it cites from a HydraDB graph built from the rulebook text.", tone: "bg-trace" },
+    { title: "Answer with receipts", body: "Claude answers from the same reading budget, citing every rule and naming any it could not check.", tone: "bg-ink" },
+  ];
+  return (
+    <ol className="mt-8 grid gap-3 sm:grid-cols-3">
+      {steps.map((s, i) => (
+        <li key={s.title} className="rounded-xl border border-line bg-sheet px-4 py-3.5">
+          <p className="flex items-center gap-2 font-semibold">
+            <span aria-hidden className={`grid size-6 place-items-center rounded-full text-xs text-white ${s.tone}`}>{i + 1}</span>
+            {s.title}
+          </p>
+          <p className="mt-1.5 text-sm text-muted">{s.body}</p>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function Scope({ result }: { result: Result }) {
+  const unread = [...new Set(result.sources.flatMap((s) => s.cites_unread))];
+  return (
+    <section aria-label="Scope of this answer" className="rounded-xl border border-line bg-sheet px-5 py-4 text-sm">
+      <h2 className="mb-1.5 font-semibold">What this answer did and did not check</h2>
+      <p className="text-muted">
+        Searched all {result.corpus_size.toLocaleString()} rules in 40 ADGM rulebooks, followed {result.links_followed} cross-references, and
+        read {result.sources.length} rules in full.
+      </p>
+      {unread.length > 0 && (
+        <p className="mt-1.5 text-muted">
+          Cited by those rules but not read: <span className="text-missed">{unread.join(", ")}</span>. Check these before relying on the
+          answer.
+        </p>
+      )}
+    </section>
   );
 }
 
@@ -131,11 +196,9 @@ function citedNumbers(answer: string) {
 function Answer({ result, onCite }: { result: Result; onCite: (n: number) => void }) {
   const byN = useMemo(() => Object.fromEntries(result.sources.map((s) => [s.n, s])), [result]);
   const parts = result.answer.split(/(\[\d+\])/g);
-  const onPath = result.sources.filter((s) => citedNumbers(result.answer).has(s.n));
-  const reached = onPath.filter((s) => s.missed_by_plain_rag).length;
   return (
     <div className="rise mt-7 rounded-xl border border-line bg-sheet px-6 py-5">
-      <h2 className="mb-2 font-semibold">Answer</h2>
+      <h2 className="mb-2 text-lg font-semibold">Answer</h2>
       <div className="max-w-[68ch] whitespace-pre-wrap text-[1.02rem]">
         {parts.map((part, i) => {
           const m = part.match(/^\[(\d+)\]$/);
@@ -162,21 +225,6 @@ function Answer({ result, onCite }: { result: Result; onCite: (n: number) => voi
           );
         })}
       </div>
-      <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-line pt-4 text-sm sm:grid-cols-4">
-        <Stat label="Rules read" value={result.sources.length} />
-        <Stat label="Rules cited" value={onPath.length} />
-        <Stat label="Found only via cross-reference" value={reached} accent={reached > 0} />
-        <Stat label="Time and cost" value={`${result.seconds}s · $${result.cost_usd.toFixed(3)}`} />
-      </dl>
-    </div>
-  );
-}
-
-function Stat({ label, value, accent }: { label: string; value: string | number; accent?: boolean }) {
-  return (
-    <div>
-      <dt className="text-xs text-muted">{label}</dt>
-      <dd className={`mt-0.5 text-lg font-semibold tabular-nums ${accent ? "text-missed" : ""}`}>{value}</dd>
     </div>
   );
 }
@@ -190,7 +238,8 @@ function Path({ result, flash, onPick }: { result: Result; flash: number | null;
   const rest = result.sources.length - shown.length;
   return (
     <div className="rise">
-      <h2 className="mb-2.5 font-semibold">The path</h2>
+      <h2 className="mb-1 text-lg font-semibold">The path</h2>
+      <p className="mb-3 text-sm text-muted">Which rule led to which. Click a box to read it.</p>
       <PathMap sources={shown} onPick={onPick} />
       <ol className="relative">
         {shown.map((s, i) => (
@@ -248,18 +297,6 @@ function Step({ source: s, reads, linked, last, flash }: { source: Source; reads
         <RankStrip rank={s.plain_rank} reads={reads} />
       </div>
     </li>
-  );
-}
-
-function EmptyPath() {
-  return (
-    <div className="rounded-xl border border-dashed border-line px-6 py-8 text-muted">
-      <h2 className="mb-1 font-semibold text-ink">The path appears here</h2>
-      <p className="max-w-[52ch] text-sm">
-        Each rule the answer relies on, with its exact text. Rules reached by following a cross-reference are indented under the rule
-        that cites them.
-      </p>
-    </div>
   );
 }
 

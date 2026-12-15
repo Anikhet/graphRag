@@ -8,6 +8,9 @@
   --color-line: #d6dad2;
   --color-link: #1f7a5c;
   --color-link-soft: #e3f1ea;
+  --color-trace: #008a6a;
+  --color-trace-soft: #e6f4ef;
+  --color-plain: #257de0;
   --color-missed: #9a5a00;
   --color-missed-soft: #fbefdc;
   --font-sans: var(--font-public-sans);
@@ -53,5 +56,18 @@ body {
   }
   .press:active {
     transform: none;
+  }
+}
+
+/* pipeline cards enter once, in order, when an answer arrives */
+@media (prefers-reduced-motion: no-preference) {
+  .draw {
+    animation: draw 320ms var(--ease-out) both;
+  }
+}
+@keyframes draw {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
   }
 }
