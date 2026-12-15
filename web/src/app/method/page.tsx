@@ -37,7 +37,7 @@ const STEPS = [
 export default function Method() {
   return (
     <main className="mx-auto max-w-[920px] px-5 pb-24 pt-8 sm:px-10">
-      <h1 className="mb-3 text-3xl font-bold tracking-tight">How we measured</h1>
+      <h1 className="mb-3 text-3xl font-bold tracking-tight text-balance">How we measured</h1>
       <p className="mb-10 max-w-[62ch] text-lg text-muted">
         ObliQA-XRef is a public benchmark of questions about Abu Dhabi Global Market financial regulation. Every question needs two
         rules: one that sounds like the question, and the rule it cross-references.

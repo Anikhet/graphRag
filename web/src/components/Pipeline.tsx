@@ -14,7 +14,7 @@ export default function Pipeline({ result, cited }: { result: Result; cited: num
     <section aria-labelledby="pipeline" className="rise">
       <h2 id="pipeline" className="mb-1 text-lg font-semibold">How this answer was built</h2>
       <p className="mb-4 text-sm text-muted">Every number below is from your question, not an average.</p>
-      <ol className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+      <ol className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {steps.map((s, i) => (
           <li
             key={s.label}
@@ -22,14 +22,14 @@ export default function Pipeline({ result, cited }: { result: Result; cited: num
             style={{ animationDelay: `${i * 90}ms` }}
           >
             <span className="text-xs font-semibold text-muted tabular-nums">Step {i + 1}</span>
-            <p className={`mt-1 text-3xl font-semibold tracking-tight tabular-nums ${s.graph ? "text-trace" : ""}`}>{s.value}</p>
+            <p className={`mt-1 text-3xl font-semibold tracking-tight tabular-nums ${s.graph ? "text-link" : ""}`}>{s.value}</p>
             <p className="font-medium leading-snug">{s.label}</p>
             <p className="mt-1.5 text-[0.8rem] leading-snug text-muted">{s.note}</p>
             {s.accent ? (
               <p className="mt-2 text-[0.8rem] font-semibold text-missed">{s.accent} of them plain search would have skipped</p>
             ) : null}
             {i < steps.length - 1 && (
-              <span aria-hidden className="absolute -right-2.5 top-1/2 z-10 hidden -translate-y-1/2 text-muted sm:block">›</span>
+              <span aria-hidden className="absolute -right-2.5 top-1/2 z-10 hidden -translate-y-1/2 text-muted lg:block">›</span>
             )}
           </li>
         ))}

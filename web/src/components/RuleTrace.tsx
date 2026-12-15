@@ -56,10 +56,10 @@ export default function RuleTrace() {
   return (
     <main className="mx-auto max-w-[1200px] px-5 pb-24 pt-8 sm:px-10">
       <section className="max-w-[760px]">
-        <h1 className="text-[2.1rem] font-semibold leading-[1.15] tracking-tight sm:text-[2.6rem]">
+        <h1 className="text-[2.1rem] font-semibold leading-[1.15] tracking-tight text-balance sm:text-[2.6rem]">
           Regulatory answers that follow every cross-reference
         </h1>
-        <p className="mt-3 max-w-[62ch] text-lg text-muted">
+        <p className="mt-3 max-w-[62ch] text-lg text-pretty text-muted">
           Rules say “subject to Rule 19.17.1”. Ordinary AI search (RAG) finds the rule that sounds like your question and never reads the
           rule it depends on. Rule Trace follows those links through a citation graph and shows you every step.
         </p>
