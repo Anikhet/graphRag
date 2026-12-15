@@ -17,7 +17,10 @@ command -v pnpm >/dev/null || sudo npm install -g pnpm
 export PATH="$HOME/.local/bin:$PATH"
 
 make setup
+chmod 644 .hydradb/auth-token
+sudo chown -R 10001 .hydradb/store  # HydraDB runs as uid 10001 in its container
 sudo docker start hydradb 2>/dev/null || sudo make hydradb
+sudo docker update --restart unless-stopped hydradb
 (cd web && pnpm build)
 
 # API and site as services that restart on failure and on reboot.

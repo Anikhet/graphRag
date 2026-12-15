@@ -1,5 +1,7 @@
 # Rule Trace
 
+**Live app: https://3.19.56.112.nip.io**
+
 Regulations lean on other regulations. ADGM's Conduct of Business Rulebook says a payment provider must refund an unauthorised transaction, "subject to Rules 19.17.1, 19.17.2 and 19.18.1". Those three rules hold the exceptions. A compliance officer who reads only the first rule gives the wrong answer.
 
 Vector search finds the rule that *sounds like* the question. It has no reason to fetch the rule that the first one *points to*, because the second rule rarely sounds like the question. Rule Trace stores every cross-reference as an edge in HydraDB and follows it. Each answer shows the path it took (which rule cites which) and the exact text of every rule it used.
