@@ -3,7 +3,6 @@
 Built for **Prove It: the HydraDB Hackathon** on [HydraDB](https://github.com/hydra-db/hydradb) and [SelfGraph](https://github.com/hydra-db/selfgraph).
 
 - **Live app:** https://web-tau-six-3vsr0he9ld.vercel.app
-- **Loom:** [LOOM_LINK](https://www.tella.com/video/graphrag-abvf1y2o)
 - **Rerun every number:** `make eval`
 
 ## The problem
