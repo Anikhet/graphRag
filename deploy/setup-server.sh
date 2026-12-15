@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-time setup of a fresh Ubuntu server (4 GB RAM) for Rule Trace.
+# One-time setup of a fresh Ubuntu server (4 GB RAM) for SelfGraph.
 # Run on the server from the cloned repo, after copying data/, .hydradb/ and .env from your machine:
 #   scp -r data .hydradb .env ubuntu@SERVER:rule-trace/
 #   ssh ubuntu@SERVER 'cd rule-trace && bash deploy/setup-server.sh'

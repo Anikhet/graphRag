@@ -1,4 +1,4 @@
-"""Rule Trace: ask a question about ADGM financial regulation, get an answer that shows its path.
+"""SelfGraph: ask a question about ADGM financial regulation, get an answer that shows its path.
 
 Run: .venv/bin/uvicorn app.server:app --port 8000   (the Next.js site in web/ calls it at /api)
 Retrieval is the benchmarked graph system (bench/graph.py), so the demo is the thing we measured.
@@ -7,26 +7,30 @@ import re
 import sys
 import threading
 import time
-from pathlib import Path
-
 from collections import defaultdict, deque
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "bench"))
-import cites  # noqa: E402
-import eval as bench  # noqa: E402
-import graph  # noqa: E402
-import llm  # noqa: E402
-import vector  # noqa: E402
-from extract import CUE  # noqa: E402
-from fetch import by_pid, questions, rulebooks  # noqa: E402
+import cites
+import eval as bench
+import graph
+import llm
+import vector
+from extract import CUE
+from fetch import by_pid, questions, rulebooks
 
 PRODUCT_SYSTEM = llm.ANSWER_SYSTEM + (
     " Each excerpt starts with a number in square brackets. Cite excerpts inline by that number, "
     "like [2], right after the sentence they support. If a rule you rely on cites another rule "
-    "that is not among the excerpts, name that rule and say it was not checked."
+    "that is not among the excerpts, name that rule and say it was not checked. "
+    # Product-only style; the benchmark prompt (llm.ANSWER_SYSTEM) is unchanged.
+    "Write for a compliance officer who is not a lawyer. Start with a one-sentence direct answer. "
+    "Then give at most 4 short bullet points starting with '- ', each opening with a few words in **bold**. "
+    "Never use the word 'excerpt'; call them 'the rules'. No headings. "
+    "If the rules do not answer the question at all, reply with exactly 'NO_ANSWER:' followed by one short sentence."
 )
 
 # Official titles of the FSRA rulebooks; guidance notes fall back to a cleaned file name.
@@ -48,7 +52,7 @@ def title(doc: int) -> str:
     return re.sub(r"[_ ]+(VER\S+|\(VER.*|\d{6}).*$", "", rulebooks()[doc]).replace("_", " ").strip(" -")
 
 
-app = FastAPI(title="Rule Trace")
+app = FastAPI(title="SelfGraph")
 
 
 class Ask(BaseModel):

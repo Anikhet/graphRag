@@ -71,3 +71,23 @@ body {
     transform: translateY(8px);
   }
 }
+
+/* scroll panels fade at the bottom so it is clear there is more */
+.fade-bottom {
+  mask-image: linear-gradient(to bottom, black calc(100% - 40px), transparent);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.spin {
+  animation: spin 700ms linear infinite;
+}
+
+/* one visible focus ring for every control reached by keyboard */
+:where(a, button, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-trace);
+  outline-offset: 2px;
+}

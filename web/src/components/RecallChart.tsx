@@ -3,12 +3,12 @@
 import { useState } from "react";
 
 // Grouped bars: share of questions where search found BOTH rules the question needs, at k = 5, 10, 20.
-// Colours come from the validated two-series palette: plain search blue, Rule Trace green.
+// Colours come from the validated two-series palette: plain search blue, SelfGraph green.
 
 export type Row = { k: number; plain: number; trace: number };
 const SERIES = [
   { key: "plain", name: "Plain search", color: "#257de0" },
-  { key: "trace", name: "Rule Trace", color: "#008a6a" },
+  { key: "trace", name: "SelfGraph", color: "#008a6a" },
 ] as const;
 const PUBLISHED = [
   { value: 78.0, label: "Authors' fused search, 78.0%" },
@@ -37,7 +37,7 @@ export default function RecallChart({ rows }: { rows: Row[] }) {
         </span>
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img"
-        aria-label="Bar chart: share of questions where both needed rules were found, plain search versus Rule Trace">
+        aria-label="Bar chart: share of questions where both needed rules were found, plain search versus SelfGraph">
         {[0, 25, 50, 75, 100].map((t) => (
           <g key={t}>
             <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke="var(--color-line)" strokeWidth={1} />

@@ -25,7 +25,8 @@ def score(retrieve, split: str) -> dict:
 
 def breakdown(split: str) -> dict:
     """Where the gain comes from: questions grouped by what plain search found in its top 10."""
-    import graph, vector
+    import graph
+    import vector
     groups: dict[str, list[int]] = {}
     for q in questions(split):
         src, dst = q["source_passage_id"], q["target_passage_id"]
@@ -45,6 +46,7 @@ if __name__ == "__main__":
     if args.breakdown:
         print(json.dumps(breakdown(args.split), indent=1))
         raise SystemExit
-    import graph, vector
+    import graph
+    import vector
     for name, fn in (("vector", vector.retrieve), ("graph", graph.retrieve)):
         print(json.dumps({"system": name, "split": args.split, **score(fn, args.split)}))

@@ -8,11 +8,10 @@ import re
 from functools import cache
 
 import numpy as np
-from fastembed import TextEmbedding
-from rank_bm25 import BM25Okapi
-
-from fetch import DATA, by_pid, passages
 from cites import aliases
+from fastembed import TextEmbedding
+from fetch import DATA, by_pid, passages
+from rank_bm25 import BM25Okapi
 
 EMBED_MODEL = "BAAI/bge-base-en-v1.5"
 QUERY_PREFIX = "Represent this sentence for searching relevant passages: "

@@ -1,0 +1,6 @@
+{
+  "extraPaths": ["bench"],
+  "venvPath": ".",
+  "venv": ".venv",
+  "exclude": ["web", ".venv", "data", "results"]
+}

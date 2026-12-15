@@ -1,4 +1,4 @@
-# Deploying Rule Trace
+# Deploying the app
 
 The live app runs on one EC2 server: HydraDB in Docker, the API and the Next.js site as systemd services, and Caddy for HTTPS.
 
@@ -6,7 +6,7 @@ The live app runs on one EC2 server: HydraDB in Docker, the API and the Next.js 
 
 ```
 aws ec2 create-key-pair --key-name rule-trace --query KeyMaterial --output text > ~/.ssh/rule-trace.pem
-aws ec2 create-security-group --group-name rule-trace --description "Rule Trace web"
+aws ec2 create-security-group --group-name rule-trace --description "ADGM SelfGraph web"
 # SSH from your own IP only; HTTP and HTTPS from anywhere
 aws ec2 authorize-security-group-ingress --group-name rule-trace --protocol tcp --port 22  --cidr <your-ip>/32
 aws ec2 authorize-security-group-ingress --group-name rule-trace --protocol tcp --port 80  --cidr 0.0.0.0/0

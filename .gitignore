@@ -3,3 +3,8 @@
 data/
 __pycache__/
 .env
+
+# Agent skills (local tooling)
+.agents/
+.claude/
+skills-lock.json

@@ -1,18 +1,19 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import RecallChart from "@/components/RecallChart";
 
-export const metadata: Metadata = { title: "How we measured · Rule Trace" };
+export const metadata: Metadata = { title: "How we tested · GraphRag" };
 
 // Official test split (502 questions), run once after every setting was frozen on dev.
 // Produced by `make retrieval` and `make eval`; results/test-claude-sonnet-5-5.json holds the raw output.
 const RETRIEVAL = [
   { system: "Plain search (bge-base + BM25, fused)", both10: 78.5, both5: 63.5, both20: 88.6 },
-  { system: "Rule Trace (same search + citation graph in HydraDB)", both10: 88.6, both5: 82.1, both20: 93.0 },
+  { system: "SelfGraph (same search + citation graph in HydraDB)", both10: 88.6, both5: 82.1, both20: 93.0 },
 ];
 
 const ANSWERS = [
   { system: "Plain search", accuracy: "72.5%", cost: "$0.0084", p50: "3.23 s", p90: "3.95 s" },
-  { system: "Rule Trace", accuracy: "80.7%", cost: "$0.0081", p50: "3.28 s", p90: "4.01 s" },
+  { system: "SelfGraph", accuracy: "80.7%", cost: "$0.0081", p50: "3.28 s", p90: "4.01 s" },
 ];
 
 const STEPS = [
@@ -37,7 +38,7 @@ const STEPS = [
 export default function Method() {
   return (
     <main className="mx-auto max-w-[920px] px-5 pb-24 pt-8 sm:px-10">
-      <h1 className="mb-3 text-3xl font-bold tracking-tight text-balance">How we measured</h1>
+      <h1 className="mb-3 text-3xl font-bold tracking-tight text-balance">How we tested</h1>
       <p className="mb-10 max-w-[62ch] text-lg text-muted">
         ObliQA-XRef is a public benchmark of questions about Abu Dhabi Global Market financial regulation. Every question needs two
         rules: one that sounds like the question, and the rule it cross-references.
@@ -80,8 +81,8 @@ export default function Method() {
 
       <h2 className="mb-1 mt-14 text-xl font-semibold">Where the gain comes from</h2>
       <p className="mb-4 max-w-[66ch] text-muted">
-        On 105 test questions, plain search found only one of the two rules. Rule Trace found both on 63% of them. On the 394 where
-        plain search already found both, Rule Trace kept both 96% of the time. Following links can push a weaker match out of the top
+        On 105 test questions, plain search found only one of the two rules. SelfGraph found both on 63% of them. On the 394 where
+        plain search already found both, SelfGraph kept both 96% of the time. Following links can push a weaker match out of the top
         ten, and we count that loss.
       </p>
 
@@ -114,7 +115,7 @@ export default function Method() {
           </tbody>
         </table>
       </div>
-      <p className="mt-3 max-w-[70ch] text-sm text-muted">Rule Trace answered 71 questions correctly that plain search got wrong, and lost 30 that plain search got right. The gain is 8.2 points (95% paired bootstrap interval 4.4 to 12.0; exact McNemar test p = 0.00006). Cost is the answer model only; time includes search.</p>
+      <p className="mt-3 max-w-[70ch] text-sm text-muted">SelfGraph answered 71 questions correctly that plain search got wrong, and lost 30 that plain search got right. The gain is 8.2 points (95% paired bootstrap interval 4.4 to 12.0; exact McNemar test p = 0.00006). Cost is the answer model only; time includes search.</p>
 
       <h2 className="mb-5 mt-14 text-xl font-semibold">What makes the comparison fair</h2>
       <ol className="grid gap-6">
@@ -130,8 +131,15 @@ export default function Method() {
       </ol>
 
       <p className="mt-14 max-w-[66ch] text-sm text-muted">
-        Every number on this page is produced by <code className="rounded bg-line/50 px-1">make eval</code> in the public repository.
+        Every number on this page is produced by <code className="rounded bg-line/50 px-1">make eval</code> in the{" "}
+        <a href="https://github.com/Anikhet/rule-trace" target="_blank" rel="noreferrer" className="text-link underline underline-offset-2">public repository</a>.
       </p>
+      <Link href="/" className="press mt-8 inline-flex items-center gap-1.5 rounded-xl bg-ink px-4 py-2 font-semibold text-white">
+        Ask a question
+        <svg aria-hidden viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round">
+          <path d="M3 8h10M9 4l4 4-4 4" />
+        </svg>
+      </Link>
     </main>
   );
 }

@@ -14,12 +14,11 @@ import threading
 from functools import cache
 from pathlib import Path
 
-from dotenv import load_dotenv
-from selfgraph import HydraDBStore, SelfGraph
-
 import cites
 import vector
+from dotenv import load_dotenv
 from fetch import passages, rulebooks
+from selfgraph import HydraDBStore, SelfGraph
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 

@@ -12,12 +12,11 @@ import asyncio
 import json
 import re
 
-from selfgraph import HydraDBStore, LLMConfig, SelfGraph
-
 import cites
 import graph
 import vector
 from fetch import DATA, passages
+from selfgraph import HydraDBStore, LLMConfig, SelfGraph
 
 OUT = DATA / "llm_citations.json"
 NAMESPACE = "obliqa-adgm-citations-llm"

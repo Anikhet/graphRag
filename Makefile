@@ -1,4 +1,4 @@
-# Rule Trace: every number in the README comes from these targets.
+# SelfGraph: every number in the README comes from these targets.
 # Free targets run locally. `eval` and `eval-dev` call Claude and cost money (about $8 per split).
 PY := $(CURDIR)/.venv/bin/python
 B := cd bench &&
@@ -31,7 +31,7 @@ citations:        ## SelfGraph + Haiku reads rules whose references regex could 
 graph:            ## write the citation graph into HydraDB with SelfGraph
 	$(B) $(PY) graph.py
 
-retrieval:        ## Both@5/10/20, plain vs Rule Trace (free)
+retrieval:        ## Both@5/10/20, plain vs SelfGraph (free)
 	$(B) $(PY) retrieval.py --split test
 
 breakdown:        ## where the retrieval gain comes from (free)
