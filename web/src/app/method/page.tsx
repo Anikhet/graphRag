@@ -132,7 +132,7 @@ export default function Method() {
 
       <p className="mt-14 max-w-[66ch] text-sm text-muted">
         Every number on this page is produced by <code className="rounded bg-line/50 px-1">make eval</code> in the{" "}
-        <a href="https://github.com/Anikhet/rule-trace" target="_blank" rel="noreferrer" className="text-link underline underline-offset-2">public repository</a>.
+        <a href="https://github.com/Anikhet/graphRag" target="_blank" rel="noreferrer" className="text-link underline underline-offset-2">public repository</a>.
       </p>
       <Link href="/" className="press mt-8 inline-flex items-center gap-1.5 rounded-xl bg-ink px-4 py-2 font-semibold text-white">
         Ask a question

@@ -23,7 +23,7 @@ m7i-flex.large (2 vCPU, 8 GB) leaves room for the embedding model. The API needs
 The data, the search index and the HydraDB store are not in git. Copy them from a machine that has run `make data citations graph`:
 
 ```
-ssh ubuntu@SERVER 'git clone https://github.com/Anikhet/rule-trace.git'
+ssh ubuntu@SERVER 'git clone https://github.com/Anikhet/graphRag.git'
 tar czf - data .hydradb .env | ssh ubuntu@SERVER 'cd rule-trace && tar xzf -'
 ```
 
